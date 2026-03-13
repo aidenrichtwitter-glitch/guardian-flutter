@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Guardian 3D Cube Interior</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <style>body { margin:0; overflow:hidden; background: #1A0033; }</style>
+</head>
+<body>
+<script>
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const cubeSize = 5;
+  const geometry = new THREE.BoxGeometry(cubeSize, cubeSize, cubeSize);
+  const materials = [
+    new THREE.MeshBasicMaterial({color: 0xFFBF00, side: THREE.BackSide}), // Right: amber
+    new THREE.MeshBasicMaterial({color: 0x9400D3, side: THREE.BackSide}), // Left: deepPurple
+    new THREE.MeshBasicMaterial({color: 0x00FFFF, side: THREE.BackSide}), // Top: cyan
+    new THREE.MeshBasicMaterial({color: 0x008080, side: THREE.BackSide}), // Bottom: teal
+    new THREE.MeshBasicMaterial({color: 0xA020F0, side: THREE.BackSide}), // Back: purple
+    new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0}) // Front: removed
+  ];
+  const cube = new THREE.Mesh(geometry, materials);
+  scene.add(cube);
+
+  // Glowing edges
+  const edges = new THREE.EdgesGeometry(geometry);
+  const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({color: 0xFFFFFF}));
+  cube.add(line);
+
+  camera.position.z = 0; // Inside cube
+
+  let headX = 0, headY = 0;
+  let targetX = 0, targetY = 0;
+
+  // Listen for head tracking from Dart
+  window.addEventListener('message', event => {
+    if (event.data.type === 'headTracking') {
+      targetX = event.data.headX;
+      targetY = event.data.headY;
+    }
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    headX = headX * 0.85 + targetX * 0.15;
+    headY = headY * 0.85 + targetY * 0.15;
+
+    cube.rotation.y = headX * 0.8;
+    cube.rotation.x = headY * 0.6;
+
+    camera.position.x = headX * 0.5;
+    camera.position.y = headY * 0.4;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
